@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial de trading MES</title>
+<meta name="claude:search" content="Historial público de operaciones con futuros Micro E-mini S&P 500 (MES) desde el 1 de enero de 2027. Muestra cada trade cerrado con entrada, stop, objetivo, salida y resultado en R y en dólares, junto con la curva de resultados y estadísticas como acierto, profit factor y drawdown. Es un track record o registro de rendimiento de trading.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--band:#0b1f4b;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#ffffff,#0e1a3d);--ink:light-dark(#0b1f4b,#e8ecf7);--mut:light-dark(#4f5b78,#a3adc8);--line:light-dark(#dde2ee,#1f2d55);--acc:#e0115f;--pos:light-dark(#0b1f4b,#8fb4ff);--neg:light-dark(#8a96b3,#5b6890)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:40px 0 36px}
+.top h1{font-size:clamp(32px,5vw,52px)}
+.top p{margin:12px 0 0;color:#c9d3ec;max-width:64ch}
+.top .fact{color:#fff;font-weight:500}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:#24396e;margin-top:28px;border-radius:6px;overflow:hidden}
+.fig{background:var(--band);padding:14px 16px}
+.fig b{display:block;font:700 30px/1.1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:#c9d3ec}
+.fig.hot b{color:#ff4d8d}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Historial de trading MES</h1>
+    <p id="lead">Todas las operaciones con el futuro Micro E-mini S&amp;P 500 (MES) cerradas desde el 1 de enero de 2027, sacadas de los extractos de Interactive Brokers. Operativa discrecional sobre zonas de 1 hora.</p>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;padding:28px 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 18px 12px}
+.card h2{font-size:20px}
+.card p{margin:4px 0 10px;color:var(--mut);font-size:14px}
+.chart{position:relative;min-height:220px}
+.chart svg{display:block;width:100%}
+.chart text{fill:var(--mut);font-size:12px;font-family:"Red Hat Text",sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.empty{color:var(--mut);font-size:15px;padding:30px 0;text-align:center}
+</style>
+<main class="wrap">
+  <section class="charts">
+    <div class="card" id="curva">
+      <h2>Rentabilidad acumulada</h2>
+      <p>Rentabilidad compuesta sobre el capital de la cuenta, por número de operación.</p>
+      <div class="chart" id="eq"></div>
+    </div>
+    <div class="card" id="meses">
+      <h2>Rentabilidad de cada mes</h2>
+      <p>Resultado del mes ÷ capital de la cuenta, contando las aportaciones.</p>
+      <div class="chart" id="bars"></div>
+    </div>
+  </section>
+
+<style>
+.list{padding:20px 0 8px}
+.list h2{font-size:24px;margin-bottom:4px}
+.list .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:13px}
+.l{text-align:left}
+td.up{color:var(--pos);font-weight:500}td.dn{color:var(--neg)}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--panel)}}
+</style>
+  <section class="list" id="trades">
+    <h2>Todas las operaciones</h2>
+    <p class="sub">La más reciente arriba. Horas de Madrid. P/L realizado según Interactive Brokers, ya con comisiones.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>#</th><th class="l name">Fecha</th><th class="l">Hora</th><th class="l">Lado</th><th>Contr.</th><th>Entrada</th><th>Salida</th><th class="l">Cierre</th><th>Puntos</th><th>P/L</th><th>% cuenta</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="vacio" hidden>El historial empieza el 1 de enero de 2027. Las operaciones aparecerán aquí en cuanto se cierren.</p>
+  </section>
+
+<style>
+.foot{padding:24px 0 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line);margin-top:20px}
+.foot p{margin:4px 0;max-width:80ch}
+</style>
+  <footer class="foot">
+    <p>Las operaciones salen de los extractos de Interactive Brokers; solo se recogen las de MES. Capital de partida: 10.000 $; cada aportación posterior se anota con su fecha. La rentabilidad se calcula operación a operación sobre el capital que había en cada momento, así que si se añade capital, la rentabilidad no se infla.</p>
+    <p>Esto no es una recomendación de inversión. Operar con futuros apalancados conlleva un riesgo alto de pérdidas. Los resultados pasados no garantizan resultados futuros.</p>
+    <p id="act"></p>
+  </footer>
+</main>
+
+<script>
+{
+// Operaciones cerradas desde el 1/1/2027, sacadas de los extractos de IB. Horas de Madrid.
+// pnl = P/L realizado de IB (con comisiones).
+const TRADES = [];
+// Capital: saldo inicial y cada aportación o retirada (importe negativo), en USD.
+const CAPITAL = [{ fecha: '2027-01-01', importe: 10000, nota: 'Capital inicial' }];
+const ACTUALIZADO = '2026-12-30';
+
+const nf = (d) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const n0 = nf(0), n1 = nf(1), n2 = nf(2);
+const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
+const usd = (v) => sg(v) + n0.format(Math.abs(v)) + ' $';
+const pct = (v) => v == null ? '—' : sg(v) + n1.format(Math.abs(v)) + '%';
+const px = (v) => v == null ? '—' : n2.format(v);
+const fecha = (s) => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+const rows = TRADES.filter((t) => t.fecha >= '2027-01-01').sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+const caps = CAPITAL.slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
+let saldo = 0, ci = 0, neto = 0, idx = 1, pico = 1, dd = 0;
+const T = rows.map((t, i) => {
+  while (ci < caps.length && caps[ci].fecha <= t.fecha) saldo += caps[ci++].importe;
+  const r = saldo > 0 ? t.pnl / saldo : 0;
+  saldo += t.pnl; neto += t.pnl; idx *= 1 + r; pico = Math.max(pico, idx); dd = Math.min(dd, idx / pico - 1);
+  const dir = t.lado === 'S' ? -1 : 1;
+  return { ...t, n: i + 1, c: t.contratos || 1, pts: (t.salida - t.entrada) * dir, r, neto, ret: idx - 1 };
+});
+
+const mes = {};
+T.forEach((t) => { const k = t.fecha.slice(0, 7); mes[k] = (mes[k] || 1) * (1 + t.r); });
+const M = Object.keys(mes).sort().map((k) => ({ k, ret: mes[k] - 1 }));
+
+const win = T.filter((t) => t.pnl > 0), los = T.filter((t) => t.pnl <= 0);
+const sum = (a) => a.reduce((s, t) => s + t.pnl, 0);
+const pf = los.length && win.length ? sum(win) / -sum(los) : null;
+const figs = [
+  ['Rentabilidad acumulada', T.length ? pct((idx - 1) * 100) : '—', true],
+  ['Resultado neto', T.length ? usd(neto) : '—'],
+  ['Operaciones', String(T.length)],
+  ['Acierto', T.length ? n0.format(win.length / T.length * 100) + '%' : '—'],
+  ['Profit factor', pf == null ? '—' : n2.format(pf)],
+  ['Ganancia media / pérdida media', win.length && los.length ? n2.format((sum(win) / win.length) / (-sum(los) / los.length)) : '—'],
+  ['Drawdown máximo', T.length ? pct(dd * 100) : '—']
+];
+document.getElementById('figs').innerHTML = figs.map(([l, v, hot]) => '<div class="fig' + (hot ? ' hot' : '') + '"><b>' + v + '</b><span>' + l + '</span></div>').join('');
+
+const tb = document.getElementById('rows');
+tb.innerHTML = T.slice().reverse().map((t) => {
+  const cierre = t.fecha_salida && t.fecha_salida !== t.fecha ? fecha(t.fecha_salida) + ' ' + (t.hora_salida || '') : (t.hora_salida || '—');
+  const cls = t.pnl > 0 ? 'up' : 'dn';
+  return '<tr><td>' + t.n + '</td><td class="l name">' + fecha(t.fecha) + '</td><td class="l">' + t.hora + '</td><td class="l">' + (t.lado === 'S' ? 'Corto' : 'Largo') + '</td><td>' + t.c + '</td><td>' + px(t.entrada) + '</td><td>' + px(t.salida) + '</td><td class="l">' + cierre + '</td><td>' + sg(t.pts) + n2.format(Math.abs(t.pts)) + '</td><td class="' + cls + '">' + usd(t.pnl) + '</td><td class="' + cls + '">' + pct(t.r * 100) + '</td></tr>';
+}).join('');
+document.getElementById('vacio').hidden = T.length > 0;
+document.getElementById('act').textContent = 'Última actualización: ' + fecha(ACTUALIZADO) + '.';
+
+const NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function ticks(lo, hi, n) { const step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))); const s = [1, 2, 5, 10].map((k) => k * step).find((k) => (hi - lo) / k <= n) || step * 10; const out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) out.push(+v.toFixed(6)); return out; }
+function tipper(box) { const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.append(tip); return (x, y, lines) => { if (!lines) { tip.hidden = true; return; } tip.textContent = ''; lines.forEach((l) => { const d = document.createElement('div'); d.textContent = l; tip.append(d); }); tip.hidden = false; const w = box.clientWidth; let left = x + 12; if (left + tip.offsetWidth > w) left = Math.max(0, x - tip.offsetWidth - 12); tip.style.left = left + 'px'; tip.style.top = Math.max(0, y - 10) + 'px'; }; }
+
+function chart(box, draw) {
+  if (!T.length) { box.innerHTML = '<p class="empty">Aparecerá con las primeras operaciones de 2027.</p>'; return; }
+  const ro = new ResizeObserver(() => { box.replaceChildren(); draw(box, Math.max(280, box.clientWidth)); });
+  ro.observe(box);
+}
+
+chart(document.getElementById('eq'), (box, W) => {
+  const H = 230, m = { t: 12, r: 12, b: 26, l: 58 };
+  const pts = [{ n: 0, eq: 0 }].concat(T.map((t) => ({ ...t, eq: t.ret * 100 })));
+  const lo = Math.min(0, ...pts.map((p) => p.eq)), hi = Math.max(0, ...pts.map((p) => p.eq));
+  const ys = ticks(lo, hi, 5), y0 = Math.min(lo, ys[0]), y1 = Math.max(hi, ys[ys.length - 1]) || 1;
+  const X = (n) => m.l + (W - m.l - m.r) * n / T.length, Y = (v) => H - m.b - (H - m.t - m.b) * (v - y0) / (y1 - y0 || 1);
+  const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': 'Rentabilidad acumulada por operación' }, box);
+  ys.forEach((v) => { mk('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--line') }, svg); mk('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = n0.format(v) + '%'; });
+  mk('line', { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css('--mut') }, svg);
+  mk('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + X(p.n) + ' ' + Y(p.eq)).join(''), fill: 'none', stroke: css('--acc'), 'stroke-width': 2.5 }, svg);
+  T.forEach((p) => mk('circle', { cx: X(p.n), cy: Y(p.eq), r: T.length > 60 ? 1.5 : 3, fill: css('--acc') }, svg));
+  const tip = tipper(box);
+  const hit = mk('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('pointermove', (e) => { const r = svg.getBoundingClientRect(); const mx = (e.clientX - r.left) * W / r.width; const i = Math.max(1, Math.min(T.length, Math.round((mx - m.l) / (W - m.l - m.r) * T.length))); const p = pts[i]; tip(X(p.n) * r.width / W, Y(p.eq), ['#' + p.n + ' · ' + fecha(p.fecha), 'Operación: ' + usd(p.pnl) + ' (' + pct(p.r * 100) + ')', 'Acumulado: ' + pct(p.eq) + ' · ' + usd(p.neto)]); });
+  hit.addEventListener('pointerleave', () => tip());
+});
+
+chart(document.getElementById('bars'), (box, W) => {
+  const H = 230, m = { t: 12, r: 12, b: 26, l: 44 };
+  const vals = M.map((p) => p.ret * 100);
+  const lo = Math.min(-2, ...vals), hi = Math.max(2, ...vals);
+  const ys = ticks(lo, hi, 5), y0 = Math.min(lo, ys[0]), y1 = Math.max(hi, ys[ys.length - 1]);
+  const step = (W - m.l - m.r) / Math.max(M.length, 6), bw = Math.max(4, step * 0.6);
+  const Y = (v) => H - m.b - (H - m.t - m.b) * (v - y0) / (y1 - y0);
+  const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': 'Rentabilidad de cada mes' }, box);
+  ys.forEach((v) => { mk('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--line') }, svg); mk('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = n0.format(v) + '%'; });
+  M.forEach((p, i) => { const v = p.ret * 100, cx = m.l + i * step + step / 2; mk('rect', { x: cx - bw / 2, width: bw, y: Y(Math.max(0, v)), height: Math.max(1, Math.abs(Y(v) - Y(0))), fill: v >= 0 ? css('--acc') : css('--neg') }, svg); const [yy, mm] = p.k.split('-'); mk('text', { x: cx, y: H - 8, 'text-anchor': 'middle' }, svg).textContent = MESES[+mm - 1] + (M.length > 12 ? " '" + yy.slice(2) : ''); });
+  mk('line', { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css('--mut') }, svg);
+  const tip = tipper(box);
+  const hit = mk('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('pointermove', (e) => { const r = svg.getBoundingClientRect(); const mx = (e.clientX - r.left) * W / r.width; const i = Math.floor((mx - m.l) / step); const p = M[i]; if (!p) { tip(); return; } const [yy, mm] = p.k.split('-'); tip((m.l + i * step + step / 2) * r.width / W, Y(p.ret * 100), [MESES[+mm - 1] + ' ' + yy, pct(p.ret * 100)]); });
+  hit.addEventListener('pointerleave', () => tip());
+});
+}
+</script>
+</body>
+</html>
