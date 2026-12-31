@@ -77,10 +77,10 @@ td.up{color:var(--pos);font-weight:500}td.dn{color:var(--neg)}
 </style>
   <section class="list" id="trades">
     <h2>Todas las operaciones</h2>
-    <p class="sub">La más reciente arriba. Horas de Madrid. P/L realizado según Interactive Brokers, ya con comisiones.</p>
+    <p class="sub">La más reciente arriba; en el móvil, desliza la tabla para ver el resto de columnas. Horas de Madrid. P/L realizado según Interactive Brokers, ya con comisiones.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th class="l name">Fecha</th><th class="l">Hora</th><th class="l">Lado</th><th>Contr.</th><th>Entrada</th><th>Salida</th><th class="l">Cierre</th><th>Puntos</th><th>P/L</th><th>% cuenta</th></tr></thead>
+        <thead><tr><th>#</th><th class="l name">Fecha</th><th class="l">Hora</th><th class="l">Lado</th><th>P/L</th><th>% cuenta</th><th>Contr.</th><th>Entrada</th><th>Salida</th><th class="l">Cierre</th><th>Puntos</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -149,7 +149,7 @@ const tb = document.getElementById('rows');
 tb.innerHTML = T.slice().reverse().map((t) => {
   const cierre = t.fecha_salida && t.fecha_salida !== t.fecha ? fecha(t.fecha_salida) + ' ' + (t.hora_salida || '') : (t.hora_salida || '—');
   const cls = t.pnl > 0 ? 'up' : 'dn';
-  return '<tr><td>' + t.n + '</td><td class="l name">' + fecha(t.fecha) + '</td><td class="l">' + t.hora + '</td><td class="l">' + (t.lado === 'S' ? 'Corto' : 'Largo') + '</td><td>' + t.c + '</td><td>' + px(t.entrada) + '</td><td>' + px(t.salida) + '</td><td class="l">' + cierre + '</td><td>' + sg(t.pts) + n2.format(Math.abs(t.pts)) + '</td><td class="' + cls + '">' + usd(t.pnl) + '</td><td class="' + cls + '">' + pct(t.r * 100) + '</td></tr>';
+  return '<tr><td>' + t.n + '</td><td class="l name">' + fecha(t.fecha) + '</td><td class="l">' + t.hora + '</td><td class="l">' + (t.lado === 'S' ? 'Corto' : 'Largo') + '</td><td class="' + cls + '">' + usd(t.pnl) + '</td><td class="' + cls + '">' + pct(t.r * 100) + '</td><td>' + t.c + '</td><td>' + px(t.entrada) + '</td><td>' + px(t.salida) + '</td><td class="l">' + cierre + '</td><td>' + sg(t.pts) + n2.format(Math.abs(t.pts)) + '</td></tr>';
 }).join('');
 document.getElementById('vacio').hidden = T.length > 0;
 document.getElementById('act').textContent = 'Última actualización: ' + fecha(ACTUALIZADO) + '.';
