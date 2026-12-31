@@ -44,7 +44,7 @@ h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-he
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 18px 12px}
 .card h2{font-size:20px}
 .card p{margin:4px 0 10px;color:var(--mut);font-size:14px}
-.chart{position:relative;min-height:220px}
+.chart{position:relative;min-height:232px}
 .chart svg{display:block;width:100%}
 .chart text{fill:var(--mut);font-size:12px;font-family:"Red Hat Text",sans-serif}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.15)}
@@ -162,7 +162,9 @@ function tipper(box) { const tip = document.createElement('div'); tip.className 
 
 function chart(box, draw) {
   if (!T.length) { box.innerHTML = '<p class="empty">Aparecerá con las primeras operaciones de 2027.</p>'; return; }
-  const ro = new ResizeObserver(() => { box.replaceChildren(); draw(box, Math.max(280, box.clientWidth)); });
+  let lastW = 0, raf = 0;
+  const render = () => { raf = 0; const w = Math.max(280, Math.round(box.clientWidth)); if (w === lastW) return; lastW = w; box.replaceChildren(); draw(box, w); };
+  const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(render); });
   ro.observe(box);
 }
 
