@@ -107,7 +107,7 @@ const TRADES = [];
 const CAPITAL = [{ fecha: '2027-01-01', importe: 10000, nota: 'Capital inicial' }];
 const ACTUALIZADO = '2026-12-30';
 
-const nf = (d) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (d) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
 const n0 = nf(0), n1 = nf(1), n2 = nf(2);
 const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
 const usd = (v) => sg(v) + n0.format(Math.abs(v)) + ' $';
@@ -178,7 +178,7 @@ chart(document.getElementById('eq'), (box, W) => {
   ys.forEach((v) => { mk('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--line') }, svg); mk('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = n0.format(v) + '%'; });
   mk('line', { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css('--mut') }, svg);
   mk('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + X(p.n) + ' ' + Y(p.eq)).join(''), fill: 'none', stroke: css('--acc'), 'stroke-width': 2.5 }, svg);
-  T.forEach((p) => mk('circle', { cx: X(p.n), cy: Y(p.eq), r: T.length > 60 ? 1.5 : 3, fill: css('--acc') }, svg));
+  pts.slice(1).forEach((p) => mk('circle', { cx: X(p.n), cy: Y(p.eq), r: T.length > 60 ? 1.5 : 3, fill: css('--acc') }, svg));
   const tip = tipper(box);
   const hit = mk('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
   hit.addEventListener('pointermove', (e) => { const r = svg.getBoundingClientRect(); const mx = (e.clientX - r.left) * W / r.width; const i = Math.max(1, Math.min(T.length, Math.round((mx - m.l) / (W - m.l - m.r) * T.length))); const p = pts[i]; tip(X(p.n) * r.width / W, Y(p.eq), ['#' + p.n + ' · ' + fecha(p.fecha), 'Operación: ' + usd(p.pnl) + ' (' + pct(p.r * 100) + ')', 'Acumulado: ' + pct(p.eq) + ' · ' + usd(p.neto)]); });
