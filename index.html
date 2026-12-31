@@ -118,7 +118,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 const rows = TRADES.filter((t) => t.fecha >= '2027-01-01').sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
 const caps = CAPITAL.slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
-let saldo = 0, ci = 0, neto = 0, idx = 1, pico = 1, dd = 0;
+let saldo = caps.length ? caps[0].importe : 0, ci = 1, neto = 0, idx = 1, pico = 1, dd = 0;
 const T = rows.map((t, i) => {
   while (ci < caps.length && caps[ci].fecha <= t.fecha) saldo += caps[ci++].importe;
   const r = saldo > 0 ? t.pnl / saldo : 0;
